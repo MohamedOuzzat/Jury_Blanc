@@ -50,7 +50,7 @@ def preprocess():
     y = df[target_col]
 
     # split the data
-    X_train,X_test,y_train,y_test=train_test_split(X,y,random_state=42,test_size=0.2)
+    X_train,X_test,y_train,y_test=train_test_split(X,y,random_state=42,test_size=0.2,stratify=y)
 
 
 
@@ -80,6 +80,8 @@ def preprocess():
     ('nominal', nominal_pipeline, nominal_cols),
     ('ordinal', ordinal_pipeline, ordinal_cols)
     ])
+
+    
 
     X_train.to_csv("/opt/airflow/data/X_train.csv",index=False)
     X_test.to_csv("/opt/airflow/data/X_test.csv",index=False)

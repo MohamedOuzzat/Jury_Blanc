@@ -113,7 +113,7 @@ def evaluation():
 
         results[name] = {
             "best_cv_score": float(grid_search.best_score_),
-            "best_params": grid_search.best_params_
+            "best_params": grid_search.best_params_ 
         }
 
         best_models[name] = grid_search.best_estimator_
@@ -188,3 +188,54 @@ def evaluation():
     print("Model exists:", os.path.exists(model_path))
     print("JSON exists:", os.path.exists(json_path))
     print("Files:", os.listdir(output_dir))
+
+
+
+
+
+
+
+#     # 13. Construire le modèle CNN
+# model_cnn = models.Sequential([
+#     # Input
+#     layers.Input(shape=(180, 180, 3)),
+
+#     # Block 1
+#     layers.Conv2D(32, (3, 3), activation="relu", padding="same"),
+#     layers.MaxPooling2D((2, 2)),
+
+#     # Block 2
+#     layers.Conv2D(64, (3, 3), activation="relu", padding="same"),
+#     layers.MaxPooling2D((2, 2)),
+
+#     # Block 3
+#     layers.Conv2D(128, (3, 3), activation="relu", padding="same"),
+#     layers.MaxPooling2D((2, 2)),
+
+#     # Classification
+#     layers.GlobalAveragePooling2D(),
+#     layers.Dense(128, activation="relu"),
+#     layers.Dropout(0.5),
+
+#     # Binary output
+#     layers.Dense(1, activation="sigmoid")
+# ])
+
+# model_cnn.summary()
+
+
+
+# model_cnn=Sequential([
+#     layers.input(shape(180,180,3)),
+#     layers.conv2D(64,(3,3),activation="relu",padding="same"),
+#     layer.MaxPooling2D((2,2)),
+
+#     layers.Dense(128,activation='segmoid')
+#     layers.conv2D(128,(3,3),activation="relu",padding="same"),
+#     layers.MaxPooling2D((2,2)),
+#     layers.Dropout()
+#     layers.Dense(1,activation='softmax'),
+
+
+
+# ])

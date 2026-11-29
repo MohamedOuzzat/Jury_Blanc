@@ -2,7 +2,7 @@ from airflow import DAG
 from datetime import datetime
 from airflow.operators.python import PythonOperator
 
-from src import eda, preprocess, modelisation, evaluate, export
+from src import eda, preprocess, modelisation, evaluate
 
 
 with DAG(
@@ -35,3 +35,4 @@ with DAG(
   
 
     t1 >> t2 >> t3 >> t4
+
