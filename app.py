@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import joblib
 import streamlit as st
@@ -31,10 +32,17 @@ st.set_page_config(
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from src.modelisation import DEFAULT_BEST_INFO, DEFAULT_BEST_PARAMS, train_best_model
+
 MODEL_PATH = os.path.join(BASE_DIR, "models", "Best", "best_model.joblib")
 JSON_PATH = os.path.join(BASE_DIR, "models", "Best", "best_model.json")
 X_TEST_PATH = os.path.join(BASE_DIR, "data", "X_test.csv")
 Y_TEST_PATH = os.path.join(BASE_DIR, "data", "y_test.csv")
+X_TRAIN_PATH = os.path.join(BASE_DIR, "data", "X_train.csv")
+Y_TRAIN_PATH = os.path.join(BASE_DIR, "data", "y_train.csv")
 
 LABELS = {0: "Low", 1: "Medium", 2: "High"}
 
@@ -435,8 +443,18 @@ def probability_bars(names, probs):
 # ==========================================
 
 @st.cache_resource
-def load_model(path):
-    return joblib.load(path)
+def load_or_train_model(model_path, x_train_path, y_train_path, params_json):
+    params = json.loads(params_json)
+
+    if os.path.isfile(model_path):
+        try:
+            return joblib.load(model_path), True
+        except Exception as exc:
+            st.warning(f"Saved model could not be loaded ({exc}). Training a replacement.")
+
+    X_train = pd.read_csv(x_train_path)
+    y_train = pd.read_csv(y_train_path).squeeze("columns")
+    return train_best_model(X_train, y_train, params), False
 
 
 @st.cache_data
@@ -449,9 +467,12 @@ def load_test_data(x_path, y_path):
 @st.cache_data
 def load_model_info(path):
     if os.path.exists(path):
-        with open(path, "r") as file:
-            return json.load(file)
-    return {}
+        try:
+            with open(path, "r") as file:
+                return {**DEFAULT_BEST_INFO, **json.load(file)}
+        except Exception:
+            pass
+    return dict(DEFAULT_BEST_INFO)
 
 
 # ==========================================
@@ -469,7 +490,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-required_files = [MODEL_PATH, X_TEST_PATH, Y_TEST_PATH]
+required_files = [X_TEST_PATH, Y_TEST_PATH, X_TRAIN_PATH, Y_TRAIN_PATH]
 
 missing_files = [path for path in required_files if not os.path.isfile(path)]
 
@@ -480,9 +501,21 @@ if missing_files:
     st.stop()
 
 try:
-    model = load_model(MODEL_PATH)
-    X_test, y_test = load_test_data(X_TEST_PATH, Y_TEST_PATH)
     model_info = load_model_info(JSON_PATH)
+    params = model_info.get("best_params")
+    if model_info.get("best_model") != "SVC" or not isinstance(params, dict):
+        params = DEFAULT_BEST_PARAMS
+
+    X_test, y_test = load_test_data(X_TEST_PATH, Y_TEST_PATH)
+    model, used_saved_model = load_or_train_model(
+        MODEL_PATH,
+        X_TRAIN_PATH,
+        Y_TRAIN_PATH,
+        json.dumps(params, sort_keys=True),
+    )
+    if not used_saved_model:
+        st.info("Saved model unavailable; trained an equivalent SVC from the project data.")
+        model_info = {**model_info, "best_model": "SVC"}
 except Exception as e:
     st.error(f"Loading error: {e}")
     st.stop()
