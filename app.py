@@ -115,6 +115,7 @@ LIGHT = {
     "shadow": "rgba(20,24,63,.07)", "track": "#EDF1F8",
     "tabbg": "#E9EEF7", "tabtext": "#4B5480", "tabactive": "#FFFFFF",
     "discbg": "#FFF8EA", "discborder": "#F7DFAE", "disctext": "#6B4E12",
+    "inputbg": "#F7F9FD",
 }
 
 DARK = {
@@ -124,6 +125,7 @@ DARK = {
     "shadow": "rgba(0,0,0,.35)", "track": "#262C66",
     "tabbg": "#171B45", "tabtext": "#98A3D6", "tabactive": "#2A3180",
     "discbg": "#2B2410", "discborder": "#5C4A1A", "disctext": "#F6D48A",
+    "inputbg": "#10143A",
 }
 
 T = DARK if DARK_MODE else LIGHT
@@ -335,6 +337,21 @@ hr { border-color: var(--divider) !important; }
 }
 .main [data-testid="stWidgetLabel"] p, .main label { font-weight:600 !important; color:var(--label) !important; }
 
+/* ---------- Inputs follow the chosen appearance ---------- */
+[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="select"] > div {
+    background: var(--inputbg) !important;
+    border-color: var(--border) !important;
+    border-radius: 12px !important;
+}
+[data-baseweb="input"] input, [data-baseweb="select"] * { color: var(--text) !important; }
+[data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within {
+    border-color: #1FB5A8 !important;
+    box-shadow: 0 0 0 3px rgba(31,181,168,.25);
+}
+[data-testid="stFileUploaderDropzone"] {
+    background: var(--card); border: 2px dashed var(--border); border-radius: 18px;
+}
+
 .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
     border: none; border-radius: 14px; padding: .8rem 1.4rem; font-weight:700; font-size:1rem;
     background: linear-gradient(100deg, #1FB5A8 0%, #4F46E5 100%);
@@ -363,6 +380,12 @@ hr { border-color: var(--divider) !important; }
 .result .em { font-size:2.6rem; }
 .result .lvl { font-family:'Fraunces',serif; font-size:2.4rem; font-weight:700; line-height:1.1; margin:.2rem 0 .4rem 0; }
 .result .msg { font-size:1.02rem; max-width:560px; line-height:1.55; }
+.result .scale { position:relative; height:10px; border-radius:999px; margin-top:1.4rem;
+    max-width:560px; background:rgba(255,255,255,.28); }
+.result .pin { position:absolute; top:50%; width:22px; height:22px; border-radius:50%;
+    background:#FFFFFF; transform:translate(-50%,-50%); box-shadow:0 2px 8px rgba(0,0,0,.3); }
+.result .scale-l { display:flex; max-width:560px; margin-top:.5rem; font-size:.78rem; }
+.result .scale-l span { flex:1; text-align:center; }
 
 /* ---------- Probability bars ---------- */
 .probs { background:var(--card); border-radius:22px; padding:1.4rem 1.6rem; border:1px solid var(--border); box-shadow: 0 14px 34px var(--shadow); }
@@ -418,10 +441,14 @@ def result_card(risk):
         "High": ("#D6313A", "#F0686E", "rgba(214,49,58,.35)"),
     }
     c1, c2, sh = palettes[risk]
+    pos = {"Low": 16.7, "Medium": 50, "High": 83.3}[risk]
     st.markdown(
         f'<div class="result" style="--c1:{c1};--c2:{c2};--sh:{sh}">'
         f'<div class="em">{emoji}</div><div class="lvl">{title}</div>'
-        f'<div class="msg">{message}</div></div>',
+        f'<div class="msg">{message}</div>'
+        f'<div class="scale"><div class="pin" style="left:{pos}%"></div></div>'
+        f'<div class="scale-l"><span>Low</span><span>Medium</span><span>High</span></div>'
+        f'</div>',
         unsafe_allow_html=True
     )
 
@@ -564,6 +591,11 @@ if page == "Model Performance":
         "Streamlit": [accuracy, f1]
     })
 
+    comparison_df["Status"] = [
+        "✅ Match" if abs(a - s) < 0.005 else "⚠️ Differs"
+        for a, s in zip(comparison_df["Airflow"], comparison_df["Streamlit"])
+    ]
+
     st.dataframe(
         comparison_df.style.format({"Airflow": "{:.2%}", "Streamlit": "{:.2%}"}),
         use_container_width=True,
@@ -609,14 +641,14 @@ if page == "Model Performance":
 
                 name = LABELS.get(int(class_label), str(class_label))
 
-                RocCurveDisplay.from_predictions(
+                roc_display = RocCurveDisplay.from_predictions(
                     y_test_bin[:, i],
                     y_proba[:, i],
                     name=name,
-                    ax=ax,
-                    color=RISK_COLORS.get(name, INDIGO),
-                    lw=2.8
+                    ax=ax
                 )
+                roc_display.line_.set_color(RISK_COLORS.get(name, INDIGO))
+                roc_display.line_.set_linewidth(2.8)
 
             ax.plot([0, 1], [0, 1], "--", color=MUTED, label="Random Classifier")
             ax.set_title("ROC Curve - " + best_model_name)
